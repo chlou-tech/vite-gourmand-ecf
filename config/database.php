@@ -41,7 +41,7 @@ function requireEnv(string $name): string
 {
     $value = getenv($name);
 
-    if ($value === false) {
+    if ($value === false || $value === '') {
         // Message volontairement générique : on ne détaille rien à l'écran.
         error_log("Variable d'environnement manquante : $name");
         http_response_code(500);
