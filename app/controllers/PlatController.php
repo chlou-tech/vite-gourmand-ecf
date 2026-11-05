@@ -25,6 +25,7 @@ class PlatController
     foreach ($plats as &$plat) {
         $plat['allergenes'] = $this->allergeneModel->getByPlat($plat['id_plat']);
     }
+    unset($plat); // évite que la dernière carte soit dupliquée dans la vue
 
     require __DIR__ . '/../views/plats/index.php';
 }
@@ -32,11 +33,7 @@ class PlatController
     // Création d’un plat
     public function create()
     {
-        requireMinRole(2); // employé + admin 
-        if ($_SESSION['user']['role'] < 2) {
-    echo "Accès refusé";
-    exit;
-}
+        requireMinRole(2); // employé + admin
 
         $menus = $this->menuModel->getAll();
         $allergenes = $this->allergeneModel->getAll();

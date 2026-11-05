@@ -6,11 +6,13 @@ require_once __DIR__ . '/../helpers/auth.php';
 
 class CommandeController
 {
+    private $pdo;
     private $commandeModel;
     private $menuModel;
 
     public function __construct($pdo)
     {
+        $this->pdo = $pdo;
         $this->commandeModel = new Commande($pdo);
         $this->menuModel = new Menu($pdo);
     }
@@ -18,30 +20,39 @@ class CommandeController
     // Création d’une commande (utilisateur connecté)
     public function create()
     {
-        requireLogin();
         requireMinRole(1);
 
         $menus = $this->menuModel->getAll();
+        $errors = [];
+
+        // Valeurs affichées dans le formulaire (menu pré-sélectionné via ?id_menu=)
+        $old = [
+            'id_menu'           => $_GET['id_menu'] ?? '',
+            'date_prestation'   => '',
+            'heure_livraison'   => '',
+            'adresse_livraison' => '',
+            'nb_personnes'      => ''
+        ];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-            $menu = $this->menuModel->getById($_POST['id_menu']);
+            $old = [
+                'id_menu'           => $_POST['id_menu'] ?? '',
+                'date_prestation'   => $_POST['date_prestation'] ?? '',
+                'heure_livraison'   => $_POST['heure_livraison'] ?? '',
+                'adresse_livraison' => trim($_POST['adresse_livraison'] ?? ''),
+                'nb_personnes'      => $_POST['nb_personnes'] ?? ''
+            ];
 
-            $prixTotal = $menu['prix_base'] * $_POST['nb_personnes'];
+            $errors = $this->validateOrder($old, $menu, $nbPersonnes);
 
-            $this->commandeModel->create([
-                'date_prestation' => $_POST['date_prestation'],
-                'heure_livraison' => $_POST['heure_livraison'],
-                'adresse_livraison' => $_POST['adresse_livraison'],
-                'nb_personnes' => $_POST['nb_personnes'],
-                'prix_total' => $prixTotal,
-                'prix_livraison' => 10,
-                'id_user' => $_SESSION['user']['id'],
-                'id_menu' => $_POST['id_menu']
-            ]);
-
-            header('Location: /?page=mes-commandes');
-            exit;
+            if (empty($errors)) {
+                if ($this->placeOrder($menu, $nbPersonnes, $old)) {
+                    header('Location: /?page=mes-commandes');
+                    exit;
+                }
+                $errors[] = "Ce menu n'est plus disponible (stock épuisé).";
+            }
         }
 
         require __DIR__ . '/../views/commandes/create.php';
@@ -65,56 +76,163 @@ class CommandeController
         require __DIR__ . '/../views/commandes/all.php';
     }
 
-    // Statut de commande
+    // Changement de statut par un employé ou un admin
     public function updateStatut()
-{
-    requireMinRole(2); // employé + admin
+    {
+        requireMinRole(2);
 
-    $id = $_GET['id'] ?? null;
-    $statut = $_GET['statut'] ?? null;
+        $id = (int) ($_GET['id'] ?? 0);
+        $statut = $_GET['statut'] ?? null;
 
-    $statutsAutorises = [
-        'en_attente',
-        'validee',
-        'en_preparation',
-        'livree',
-        'annulee'
-    ];
+        $statutsAutorises = [
+            'en_attente',
+            'validee',
+            'en_preparation',
+            'livree',
+            'annulee'
+        ];
 
-    if (!$id || !in_array($statut, $statutsAutorises)) {
-        echo "Statut invalide";
+        $commande = $id > 0 ? $this->commandeModel->getById($id) : false;
+
+        if (!$commande) {
+            http_response_code(404);
+            echo "Commande introuvable";
+            exit;
+        }
+
+        if (!in_array($statut, $statutsAutorises, true)) {
+            echo "Statut invalide";
+            exit;
+        }
+
+        if ($commande['statut'] === 'annulee') {
+            echo "Une commande annulée ne peut plus être modifiée.";
+            exit;
+        }
+
+        if ($statut === 'annulee') {
+            $this->cancelOrder($commande);
+        } else {
+            $this->commandeModel->updateStatut($id, $statut);
+        }
+
+        header('Location: /?page=all-commandes');
         exit;
     }
 
-    $this->commandeModel->updateStatut($id, $statut);
+    // Annulation par le client (uniquement si la commande est « en attente »)
+    public function annuler()
+    {
+        requireLogin();
 
-    header('Location: /?page=all-commandes');
-    exit;
-}
+        $id = (int) ($_GET['id'] ?? 0);
 
-public function annuler()
-{
-    requireLogin();
+        // On ne retrouve la commande que si elle appartient bien à l'utilisateur
+        $commande = $id > 0
+            ? $this->commandeModel->getByIdForUser($id, $_SESSION['user']['id'])
+            : false;
 
-    $id = $_GET['id'] ?? null;
+        if ($commande && $commande['statut'] === 'en_attente') {
+            $this->cancelOrder($commande);
+        }
 
-    if (!$id) {
-        echo "Commande introuvable";
+        header('Location: /?page=mes-commandes');
         exit;
     }
 
-    // Vérifie que la commande appartient à l'utilisateur
-    $commandes = $this->commandeModel->getByUser($_SESSION['user']['id']);
+    /**
+     * Vérifie les données du formulaire.
+     * Remplit $menu et $nbPersonnes (passés par référence) et renvoie la liste des erreurs.
+     */
+    private function validateOrder(array $form, &$menu, &$nbPersonnes): array
+    {
+        $errors = [];
 
-    foreach ($commandes as $commande) {
-        if ($commande['id_commande'] == $id && $commande['statut'] === 'en_attente') {
-            $this->commandeModel->updateStatut($id, 'annulee');
-            break;
+        $menu = $this->menuModel->getById((int) $form['id_menu']);
+        if (!$menu) {
+            $errors[] = "Menu introuvable.";
+        }
+
+        $nbPersonnes = filter_var($form['nb_personnes'], FILTER_VALIDATE_INT);
+        if ($nbPersonnes === false || $nbPersonnes < 1) {
+            $errors[] = "Le nombre de personnes doit être un nombre entier positif.";
+        } elseif ($menu && $nbPersonnes < $menu['nb_personnes_min']) {
+            $errors[] = "Ce menu demande au minimum " . (int) $menu['nb_personnes_min'] . " personnes.";
+        }
+
+        $date = DateTime::createFromFormat('Y-m-d', $form['date_prestation']);
+        if (!$date || $date->format('Y-m-d') !== $form['date_prestation']) {
+            $errors[] = "La date de prestation est invalide.";
+        } elseif ($form['date_prestation'] < date('Y-m-d')) {
+            $errors[] = "La date de prestation ne peut pas être dans le passé.";
+        }
+
+        if ($form['heure_livraison'] !== '') {
+            $heure = DateTime::createFromFormat('H:i', $form['heure_livraison']);
+            if (!$heure || $heure->format('H:i') !== $form['heure_livraison']) {
+                $errors[] = "L'heure de livraison est invalide.";
+            }
+        }
+
+        if ($form['adresse_livraison'] === '') {
+            $errors[] = "L'adresse de livraison est obligatoire.";
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Enregistre la commande et retire 1 au stock du menu, en une seule transaction.
+     * Renvoie false si le stock est épuisé.
+     */
+    private function placeOrder(array $menu, int $nbPersonnes, array $form): bool
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            if (!$this->menuModel->decrementStock((int) $menu['id_menu'])) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $this->commandeModel->create([
+                'date_prestation'   => $form['date_prestation'],
+                'heure_livraison'   => $form['heure_livraison'] !== '' ? $form['heure_livraison'] : null,
+                'adresse_livraison' => $form['adresse_livraison'],
+                'nb_personnes'      => $nbPersonnes,
+                'prix_total'        => round($menu['prix_base'] * $nbPersonnes, 2),
+                'prix_livraison'    => 10,
+                'id_user'           => $_SESSION['user']['id'],
+                'id_menu'           => $menu['id_menu']
+            ]);
+
+            $this->pdo->commit();
+            return true;
+
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
         }
     }
 
-    header('Location: /?page=mes-commandes');
-    exit;
-}
+    /**
+     * Annule la commande et remet 1 au stock du menu, en une seule transaction.
+     */
+    private function cancelOrder(array $commande): void
+    {
+        $this->pdo->beginTransaction();
 
+        try {
+            // cancel() renvoie false si la commande était déjà annulée : pas de double remise en stock
+            if ($this->commandeModel->cancel((int) $commande['id_commande'])) {
+                $this->menuModel->incrementStock((int) $commande['id_menu']);
+            }
+
+            $this->pdo->commit();
+
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
 }

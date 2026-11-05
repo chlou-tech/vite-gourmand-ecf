@@ -19,22 +19,57 @@ class AvisController
     {
         requireLogin();
 
-        $idCommande = $_GET['id'] ?? null;
+        $idCommande = (int) ($_GET['id'] ?? 0);
 
-        if (!$idCommande) {
+        // La commande doit exister ET appartenir à l'utilisateur connecté
+        $commande = $idCommande > 0
+            ? $this->commandeModel->getByIdForUser($idCommande, $_SESSION['user']['id'])
+            : false;
+
+        if (!$commande) {
+            http_response_code(404);
             echo "Commande introuvable";
             exit;
         }
 
+        if ($commande['statut'] !== 'livree') {
+            echo "Vous ne pouvez laisser un avis que sur une commande livrée.";
+            exit;
+        }
+
+        if ($this->avisModel->existsForCommande($idCommande)) {
+            echo "Vous avez déjà laissé un avis sur cette commande.";
+            exit;
+        }
+
+        $error = null;
+        $old = ['note' => '', 'commentaire' => ''];
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $this->avisModel->create([
-                'note' => $_POST['note'],
-                'commentaire' => $_POST['commentaire'],
-                'id_commande' => $idCommande
+
+            $old = [
+                'note'        => $_POST['note'] ?? '',
+                'commentaire' => trim($_POST['commentaire'] ?? '')
+            ];
+
+            $note = filter_var($old['note'], FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1, 'max_range' => 5]
             ]);
 
-            header('Location: /?page=mes-commandes');
-            exit;
+            if ($note === false) {
+                $error = "La note doit être comprise entre 1 et 5.";
+            } elseif ($old['commentaire'] === '') {
+                $error = "Le commentaire est obligatoire.";
+            } else {
+                $this->avisModel->create([
+                    'note'        => $note,
+                    'commentaire' => $old['commentaire'],
+                    'id_commande' => $idCommande
+                ]);
+
+                header('Location: /?page=mes-commandes');
+                exit;
+            }
         }
 
         require __DIR__ . '/../views/avis/create.php';

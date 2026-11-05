@@ -1,14 +1,20 @@
 <?php
 
 require_once __DIR__ . '/../models/Menu.php';
+require_once __DIR__ . '/../models/Plat.php';
+require_once __DIR__ . '/../models/Allergene.php';
 
 class MenuController
 {
     private $menuModel;
+    private $platModel;
+    private $allergeneModel;
 
     public function __construct($pdo)
     {
         $this->menuModel = new Menu($pdo);
+        $this->platModel = new Plat($pdo);
+        $this->allergeneModel = new Allergene($pdo);
     }
 
     // Liste des menus
@@ -23,7 +29,7 @@ class MenuController
 
         $menus = $this->menuModel->getFiltered($filters);
 
-        // 🔥 AJOUT ICI
+        // Appel AJAX des filtres : on renvoie seulement la liste
         if (isset($_GET['ajax'])) {
             require __DIR__ . '/../views/menus/_list.php';
             exit;
@@ -36,14 +42,24 @@ class MenuController
     // Détail d’un menu
     public function show()
     {
-        $id = $_GET['id'] ?? null;
+        $id = (int) ($_GET['id'] ?? 0);
 
-        if (!$id) {
+        $menu = $id > 0 ? $this->menuModel->getById($id) : false;
+
+        if (!$menu) {
+            http_response_code(404);
             echo "Menu introuvable";
             return;
         }
 
-        $menu = $this->menuModel->getById($id);
+        // Plats du menu, avec leurs allergènes
+        $plats = $this->platModel->getByMenu($id);
+
+        foreach ($plats as &$plat) {
+            $plat['allergenes'] = $this->allergeneModel->getByPlat($plat['id_plat']);
+        }
+        unset($plat); // évite que la référence « fuie » dans la vue
+
         require __DIR__ . '/../views/menus/show.php';
     }
 
