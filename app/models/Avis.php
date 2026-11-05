@@ -44,4 +44,15 @@ class Avis
             'id' => $id
         ]);
     }
+
+    // Une commande ne peut recevoir qu'un seul avis
+    public function existsForCommande(int $idCommande): bool
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(*) FROM avis WHERE id_commande = :id_commande
+        ");
+        $stmt->execute(['id_commande' => $idCommande]);
+
+        return $stmt->fetchColumn() > 0;
+    }
 }

@@ -58,4 +58,19 @@ class Plat
             'id_plat' => $idPlat
         ]);
     }
+
+    // Plats qui composent un menu
+    public function getByMenu(int $idMenu): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT p.*
+            FROM plat p
+            JOIN menu_plat mp ON mp.id_plat = p.id_plat
+            WHERE mp.id_menu = :id_menu
+            ORDER BY p.type_plat, p.nom
+        ");
+        $stmt->execute(['id_menu' => $idMenu]);
+
+        return $stmt->fetchAll();
+    }
 }

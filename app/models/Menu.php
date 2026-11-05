@@ -85,4 +85,25 @@ class Menu
 
         return $stmt->fetchAll();
     }
+
+    // Retire 1 au stock, seulement s'il en reste. Renvoie false si le stock est épuisé.
+    public function decrementStock(int $id): bool
+    {
+        $stmt = $this->pdo->prepare("
+            UPDATE menu SET stock = stock - 1
+            WHERE id_menu = :id AND stock > 0
+        ");
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    // Remet 1 au stock (commande annulée)
+    public function incrementStock(int $id): void
+    {
+        $stmt = $this->pdo->prepare("
+            UPDATE menu SET stock = stock + 1 WHERE id_menu = :id
+        ");
+        $stmt->execute(['id' => $id]);
+    }
 }

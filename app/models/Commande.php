@@ -117,4 +117,36 @@ class Commande
         return $stmt->fetchAll();
     }
 
+    // Une commande par son id (ou false si elle n'existe pas)
+    public function getById(int $id)
+    {
+        $stmt = $this->pdo->prepare("SELECT * FROM commande WHERE id_commande = :id");
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->fetch();
+    }
+
+    // Une commande, seulement si elle appartient à cet utilisateur
+    public function getByIdForUser(int $id, int $idUser)
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM commande
+            WHERE id_commande = :id AND id_user = :id_user
+        ");
+        $stmt->execute(['id' => $id, 'id_user' => $idUser]);
+
+        return $stmt->fetch();
+    }
+
+    // Passe la commande en "annulee". Renvoie false si elle l'était déjà.
+    public function cancel(int $id): bool
+    {
+        $stmt = $this->pdo->prepare("
+            UPDATE commande SET statut = 'annulee'
+            WHERE id_commande = :id AND statut != 'annulee'
+        ");
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() === 1;
+    }
 }
