@@ -43,7 +43,7 @@
 
                     <?php if ($commande['statut'] === 'en_attente'): ?>
                         <a class="btn danger"
-                           href="index.php?page=commande-cancel&id=<?= $commande['id_commande'] ?>">
+                           href="index.php?page=commande-annuler&id=<?= $commande['id_commande'] ?>">
                             Annuler
                         </a>
                     <?php endif; ?>

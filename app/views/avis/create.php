@@ -4,20 +4,26 @@
 
 <div class="form-container">
 
+    <?php if (!empty($error)): ?>
+        <div style="color:#b00020; margin-bottom:1rem;">
+            <p><?= htmlspecialchars($error) ?></p>
+        </div>
+    <?php endif; ?>
+
     <form method="post">
 
         <label>Note</label>
         <select name="note" required>
             <option value="">Choisir une note</option>
-            <option value="1">1 ⭐</option>
-            <option value="2">2 ⭐⭐</option>
-            <option value="3">3 ⭐⭐⭐</option>
-            <option value="4">4 ⭐⭐⭐⭐</option>
-            <option value="5">5 ⭐⭐⭐⭐⭐</option>
+            <?php for ($i = 1; $i <= 5; $i++): ?>
+                <option value="<?= $i ?>" <?= (string) $i === (string) $old['note'] ? 'selected' : '' ?>>
+                    <?= $i ?> <?= str_repeat('⭐', $i) ?>
+                </option>
+            <?php endfor; ?>
         </select>
 
         <label>Commentaire</label>
-        <textarea name="commentaire" rows="4" required></textarea>
+        <textarea name="commentaire" rows="4" required><?= htmlspecialchars($old['commentaire']) ?></textarea>
 
         <button type="submit" class="btn-primary">
             Envoyer l’avis
