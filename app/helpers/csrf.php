@@ -19,7 +19,7 @@ function csrfToken(): string
     return $_SESSION['csrf_token'];
 }
 
-// Champ caché à mettre dans chaque formulaire POST : <?= csrfField() ?>
+// Champ caché à mettre dans chaque formulaire POST (appel : csrfField(), voir les vues)
 function csrfField(): string
 {
     return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrfToken()) . '">';
