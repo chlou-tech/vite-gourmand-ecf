@@ -1,8 +1,27 @@
 <?php
+// Session : cookie inaccessible au JavaScript (HttpOnly), non envoyé depuis un autre site (SameSite),
+// et limité au HTTPS quand le site est servi en HTTPS (Railway transmet l'info via X-Forwarded-Proto).
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path'     => '/',
+    'secure'   => $isHttps,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+ini_set('session.use_strict_mode', '1'); // refuse un identifiant de session inventé par un tiers
 session_start();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../app/helpers/auth.php';
+require_once __DIR__ . '/../app/helpers/csrf.php';
+
+// Toute requête POST doit porter le jeton CSRF (vérification centralisée)
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
+}
 require_once __DIR__ . '/../app/controllers/AuthController.php';
 require_once __DIR__ . '/../app/controllers/MenuController.php';
 require_once __DIR__ . '/../app/controllers/PlatController.php';

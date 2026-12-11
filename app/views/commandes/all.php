@@ -25,25 +25,22 @@
 
         <div class="status-actions">
 
-        <a class="btn-status btn-validate"
-        href="index.php?page=commande-update-statut&id=<?= $commande['id_commande'] ?>&statut=validee">
-        Valider
-        </a>
-
-        <a class="btn-status btn-prepa"
-        href="index.php?page=commande-update-statut&id=<?= $commande['id_commande'] ?>&statut=en_preparation">
-        Préparation
-        </a>
-
-        <a class="btn-status btn-livree"
-        href="index.php?page=commande-update-statut&id=<?= $commande['id_commande'] ?>&statut=livree">
-        Livrée
-        </a>
-
-        <a class="btn-status btn-annule"
-        href="index.php?page=commande-update-statut&id=<?= $commande['id_commande'] ?>&statut=annulee">
-        Annuler
-        </a>
+        <?php
+        // statut envoyé => [classe CSS du bouton, texte du bouton]
+        $actions = [
+            'validee'        => ['btn-validate', 'Valider'],
+            'en_preparation' => ['btn-prepa',    'Préparation'],
+            'livree'         => ['btn-livree',   'Livrée'],
+            'annulee'        => ['btn-annule',   'Annuler'],
+        ];
+        foreach ($actions as $nouveauStatut => [$classe, $libelle]): ?>
+            <form method="post" action="index.php?page=commande-update-statut">
+                <?= csrfField() ?>
+                <input type="hidden" name="id" value="<?= (int) $commande['id_commande'] ?>">
+                <input type="hidden" name="statut" value="<?= $nouveauStatut ?>">
+                <button type="submit" class="btn-status <?= $classe ?>"><?= $libelle ?></button>
+            </form>
+        <?php endforeach; ?>
 
         </div>
 

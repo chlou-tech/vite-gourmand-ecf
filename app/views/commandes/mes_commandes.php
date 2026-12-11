@@ -42,10 +42,12 @@
                     <?php endif; ?>
 
                     <?php if ($commande['statut'] === 'en_attente'): ?>
-                        <a class="btn danger"
-                           href="index.php?page=commande-annuler&id=<?= $commande['id_commande'] ?>">
-                            Annuler
-                        </a>
+                        <form method="post" action="index.php?page=commande-annuler" class="inline-form"
+                              onsubmit="return confirm('Annuler cette commande ?');">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="id" value="<?= (int) $commande['id_commande'] ?>">
+                            <button type="submit" class="btn danger">Annuler</button>
+                        </form>
                     <?php endif; ?>
 
                 </div>

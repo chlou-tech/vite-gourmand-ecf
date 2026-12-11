@@ -86,11 +86,12 @@ class AvisController
     public function validate()
     {
         requireMinRole(2);
+        requirePost();
 
-        $id = $_GET['id'] ?? null;
-        $status = $_GET['status'] ?? null;
+        $id = (int) ($_POST['id'] ?? 0);
+        $status = $_POST['status'] ?? null;
 
-        if ($id && in_array($status, ['0', '1'])) {
+        if ($id > 0 && in_array($status, ['0', '1'], true)) {
             $this->avisModel->validate($id, $status);
         }
 

@@ -8,6 +8,7 @@
     <?php endif; ?>
 
     <form method="post">
+<?= csrfField() ?>
 
         <label>Titre :</label><br>
         <input type="text" name="titre" required><br><br>

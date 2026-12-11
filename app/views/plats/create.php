@@ -5,6 +5,7 @@
 <div class="form-container">
 
 <form method="post">
+<?= csrfField() ?>
 
     <label>Nom du plat :</label>
     <input type="text" name="nom" required>

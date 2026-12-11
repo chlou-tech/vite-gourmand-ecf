@@ -45,23 +45,24 @@
 
                 <div class="button-group">
 
-                    <a class="btn-small" href="index.php?page=user-update-role&id=<?= $user['id_user'] ?>&role=1">
-                        Utilisateur
-                    </a>
+                    <?php
+                    // Un petit formulaire POST par action (un lien GET ne peut pas être protégé du CSRF)
+                    $roles = [1 => 'Utilisateur', 2 => 'Employé', 3 => 'Admin'];
+                    foreach ($roles as $roleId => $roleNom): ?>
+                        <form method="post" action="index.php?page=user-update-role" class="inline-form">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="id" value="<?= (int) $user['id_user'] ?>">
+                            <input type="hidden" name="role" value="<?= $roleId ?>">
+                            <button type="submit" class="btn-small"><?= $roleNom ?></button>
+                        </form>
+                    <?php endforeach; ?>
 
-                    <a class="btn-small" href="index.php?page=user-update-role&id=<?= $user['id_user'] ?>&role=2">
-                        Employé
-                    </a>
-
-                    <a class="btn-small" href="index.php?page=user-update-role&id=<?= $user['id_user'] ?>&role=3">
-                        Admin
-                    </a>
-
-                    <a class="btn-danger"
-                        href="index.php?page=user-delete&id=<?= $user['id_user'] ?>"
-                        onclick="return confirm('Supprimer cet utilisateur ?');">
-                        Supprimer
-                    </a>
+                    <form method="post" action="index.php?page=user-delete" class="inline-form"
+                          onsubmit="return confirm('Supprimer cet utilisateur ?');">
+                        <?= csrfField() ?>
+                        <input type="hidden" name="id" value="<?= (int) $user['id_user'] ?>">
+                        <button type="submit" class="btn-danger">Supprimer</button>
+                    </form>
 
                 </div>
 

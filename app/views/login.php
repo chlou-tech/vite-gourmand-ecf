@@ -7,6 +7,7 @@
     <div class="auth-container">
 
         <form method="post" class="auth-form">
+<?= csrfField() ?>
 
             <label>Email :</label>
             <input type="email" name="email" required>

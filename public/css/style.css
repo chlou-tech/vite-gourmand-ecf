@@ -439,3 +439,22 @@ nav a:hover {
     top: 20px;
     height: 130px;
 }
+
+/* ===== Boutons d'action envoyés en POST (formulaires) : même rendu que les anciens liens ===== */
+.inline-form {
+    display: inline;
+    margin: 0;
+}
+
+button.btn,
+button.btn-small,
+button.btn-danger,
+button.btn-status {
+    font: inherit;
+    border: none;
+    cursor: pointer;
+}
+
+button.btn-small {
+    font-size: 13px;
+}

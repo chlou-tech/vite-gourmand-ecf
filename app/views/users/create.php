@@ -7,6 +7,7 @@
     <div class="form-card">
 
         <form method="POST">
+<?= csrfField() ?>
 
             <label>Nom</label>
             <input type="text" name="nom" required>

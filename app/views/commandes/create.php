@@ -13,6 +13,7 @@
     <?php endif; ?>
 
     <form method="post">
+<?= csrfField() ?>
 
         <label>Choisir un menu</label>
         <select name="id_menu" required>

@@ -29,15 +29,19 @@
 
             <?php if (!$unAvis['valide']): ?>
                 <div class="dashboard-actions">
-                    <a class="btn-primary"
-                       href="index.php?page=avis-validate&id=<?= $unAvis['id_avis'] ?>&status=1">
-                        Valider
-                    </a>
+                    <form method="post" action="index.php?page=avis-validate">
+                        <?= csrfField() ?>
+                        <input type="hidden" name="id" value="<?= (int) $unAvis['id_avis'] ?>">
+                        <input type="hidden" name="status" value="1">
+                        <button type="submit" class="btn-primary">Valider</button>
+                    </form>
 
-                    <a class="btn-danger"
-                       href="index.php?page=avis-validate&id=<?= $unAvis['id_avis'] ?>&status=0">
-                        Refuser
-                    </a>
+                    <form method="post" action="index.php?page=avis-validate">
+                        <?= csrfField() ?>
+                        <input type="hidden" name="id" value="<?= (int) $unAvis['id_avis'] ?>">
+                        <input type="hidden" name="status" value="0">
+                        <button type="submit" class="btn-danger">Refuser</button>
+                    </form>
                 </div>
             <?php endif; ?>
 

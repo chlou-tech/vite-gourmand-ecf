@@ -33,6 +33,10 @@ class AuthController
                 return;
             }
 
+            // Nouvel identifiant de session et nouveau jeton CSRF à la connexion
+            session_regenerate_id(true);
+            unset($_SESSION['csrf_token']);
+
             $_SESSION['user'] = [
                 'id' => $user['id_user'],
                 'email' => $user['email'],

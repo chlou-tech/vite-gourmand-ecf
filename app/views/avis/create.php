@@ -11,6 +11,7 @@
     <?php endif; ?>
 
     <form method="post">
+<?= csrfField() ?>
 
         <label>Note</label>
         <select name="note" required>

@@ -80,9 +80,10 @@ class CommandeController
     public function updateStatut()
     {
         requireMinRole(2);
+        requirePost();
 
-        $id = (int) ($_GET['id'] ?? 0);
-        $statut = $_GET['statut'] ?? null;
+        $id = (int) ($_POST['id'] ?? 0);
+        $statut = $_POST['statut'] ?? null;
 
         $statutsAutorises = [
             'en_attente',
@@ -124,8 +125,9 @@ class CommandeController
     public function annuler()
     {
         requireLogin();
+        requirePost();
 
-        $id = (int) ($_GET['id'] ?? 0);
+        $id = (int) ($_POST['id'] ?? 0);
 
         // On ne retrouve la commande que si elle appartient bien à l'utilisateur
         $commande = $id > 0

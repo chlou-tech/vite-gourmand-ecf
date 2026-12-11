@@ -5,6 +5,7 @@
 <div class="form-container">
 
 <form method="post">
+<?= csrfField() ?>
 
     <label>Titre :</label>
     <input type="text" name="titre" required>

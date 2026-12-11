@@ -19,14 +19,22 @@ class UserController
         require __DIR__ . '/../views/users/index.php';
     }
 
+    // Changement de rôle (admin uniquement, requête POST)
     public function updateRole()
     {
         requireMinRole(3);
+        requirePost();
 
-        $id = $_GET['id'] ?? null;
-        $role = $_GET['role'] ?? null;
+        $id = (int) ($_POST['id'] ?? 0);
+        $role = (int) ($_POST['role'] ?? 0);
 
-        if ($id && in_array($role, [1,2,3])) {
+        // Un admin ne modifie pas son propre rôle (il pourrait se retirer ses droits par erreur)
+        if ($id === (int) $_SESSION['user']['id']) {
+            echo "Vous ne pouvez pas modifier votre propre rôle.";
+            exit;
+        }
+
+        if ($id > 0 && in_array($role, [1, 2, 3], true)) {
             $this->userModel->updateRole($id, $role);
         }
 
@@ -51,49 +59,43 @@ class UserController
                 'id_role' => $_POST['id_role']
             ]);
 
-        header('Location: /?page=users');
-        exit;
+            header('Location: /?page=users');
+            exit;
         }
 
         require __DIR__ . '/../views/users/create.php';
     }
 
-    // Supprimer comptes
+    // Suppression d'un compte (admin uniquement, requête POST)
     public function delete()
     {
         requireMinRole(3); // admin uniquement
+        requirePost();
 
-        $id = $_GET['id'] ?? null;
+        $id = (int) ($_POST['id'] ?? 0);
 
-        if (!$id) {
+        if ($id <= 0) {
             header('Location: /?page=users');
             exit;
         }
 
-        // Récupérer l'utilisateur ciblé
-        $users = $this->userModel->getAll();
-
-        foreach ($users as $user) {
-            if ($user['id_user'] == $id) {
-
-                // Empêcher suppression d'un admin
-                if ($user['id_role'] == 3) {
-                    echo "Impossible de supprimer un administrateur.";
-                    exit;
-                }
-
-                // Empêcher suppression de soi-même
-                if ($id == $_SESSION['user']['id']) {
-                    echo "Vous ne pouvez pas supprimer votre propre compte.";
-                    exit;
-                }
+        // Empêcher la suppression de soi-même
+        if ($id === (int) $_SESSION['user']['id']) {
+            echo "Vous ne pouvez pas supprimer votre propre compte.";
+            exit;
         }
+
+        // Empêcher la suppression d'un administrateur
+        foreach ($this->userModel->getAll() as $user) {
+            if ((int) $user['id_user'] === $id && (int) $user['id_role'] === 3) {
+                echo "Impossible de supprimer un administrateur.";
+                exit;
+            }
+        }
+
+        $this->userModel->delete($id);
+
+        header('Location: /?page=users');
+        exit;
     }
-
-    $this->userModel->delete($id);
-
-    header('Location: /?page=users');
-    exit;
-}
-
 }
