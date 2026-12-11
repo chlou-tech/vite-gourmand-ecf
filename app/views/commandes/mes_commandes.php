@@ -30,7 +30,7 @@
                     <p>
                         <strong>Statut :</strong>
                         <span class="status <?= $commande['statut']; ?>">
-                            <?= ucfirst($commande['statut']) ?>
+                            <?= ucfirst(str_replace('_', ' ', $commande['statut'])) ?>
                         </span>
                     </p>
 

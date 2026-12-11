@@ -170,6 +170,10 @@ nav a:hover {
     background: #3498db;
 }
 
+.status.en_preparation {
+    background: #f39c12;
+}
+
 .status.livree {
     background: #27ae60;
 }
