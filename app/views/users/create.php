@@ -23,9 +23,9 @@
 
             <label>Rôle</label>
             <select name="id_role" required>
-                <option value="1">Utilisateur</option>
-                <option value="2">Employé</option>
-                <option value="3">Administrateur</option>
+                <?php foreach (Role::all() as $roleId => $roleNom): ?>
+                    <option value="<?= $roleId ?>"><?= htmlspecialchars($roleNom) ?></option>
+                <?php endforeach; ?>
             </select>
 
             <button class="btn-primary">Créer</button>

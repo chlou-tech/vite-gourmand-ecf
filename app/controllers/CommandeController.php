@@ -20,7 +20,7 @@ class CommandeController
     // Création d’une commande (utilisateur connecté)
     public function create()
     {
-        requireMinRole(1);
+        requireMinRole(Role::CLIENT);
 
         $menus = $this->menuModel->getAll();
         $errors = [];
@@ -70,7 +70,7 @@ class CommandeController
     // Toutes les commandes (employé + admin)
     public function all()
     {
-        requireMinRole(2);
+        requireMinRole(Role::EMPLOYE);
 
         $commandes = $this->commandeModel->getAll();
         require __DIR__ . '/../views/commandes/all.php';
@@ -79,19 +79,11 @@ class CommandeController
     // Changement de statut par un employé ou un admin
     public function updateStatut()
     {
-        requireMinRole(2);
+        requireMinRole(Role::EMPLOYE);
         requirePost();
 
         $id = (int) ($_POST['id'] ?? 0);
         $statut = $_POST['statut'] ?? null;
-
-        $statutsAutorises = [
-            'en_attente',
-            'validee',
-            'en_preparation',
-            'livree',
-            'annulee'
-        ];
 
         $commande = $id > 0 ? $this->commandeModel->getById($id) : false;
 
@@ -101,17 +93,17 @@ class CommandeController
             exit;
         }
 
-        if (!in_array($statut, $statutsAutorises, true)) {
+        if (!in_array($statut, Statut::all(), true)) {
             echo "Statut invalide";
             exit;
         }
 
-        if ($commande['statut'] === 'annulee') {
+        if ($commande['statut'] === Statut::ANNULEE) {
             echo "Une commande annulée ne peut plus être modifiée.";
             exit;
         }
 
-        if ($statut === 'annulee') {
+        if ($statut === Statut::ANNULEE) {
             $this->cancelOrder($commande);
         } else {
             $this->commandeModel->updateStatut($id, $statut);
@@ -134,7 +126,7 @@ class CommandeController
             ? $this->commandeModel->getByIdForUser($id, $_SESSION['user']['id'])
             : false;
 
-        if ($commande && $commande['statut'] === 'en_attente') {
+        if ($commande && $commande['statut'] === Statut::EN_ATTENTE) {
             $this->cancelOrder($commande);
         }
 

@@ -19,7 +19,7 @@
         <p>
             <strong>Statut :</strong>
             <span class="badge <?= $commande['statut'] ?>">
-                <?= ucfirst(str_replace('_', ' ', $commande['statut'])) ?>
+                <?= Statut::label($commande['statut']) ?>
             </span>
         </p>
 
@@ -28,10 +28,10 @@
         <?php
         // statut envoyé => [classe CSS du bouton, texte du bouton]
         $actions = [
-            'validee'        => ['btn-validate', 'Valider'],
-            'en_preparation' => ['btn-prepa',    'Préparation'],
-            'livree'         => ['btn-livree',   'Livrée'],
-            'annulee'        => ['btn-annule',   'Annuler'],
+            Statut::VALIDEE        => ['btn-validate', 'Valider'],
+            Statut::EN_PREPARATION => ['btn-prepa',    'Préparation'],
+            Statut::LIVREE         => ['btn-livree',   'Livrée'],
+            Statut::ANNULEE        => ['btn-annule',   'Annuler'],
         ];
         foreach ($actions as $nouveauStatut => [$classe, $libelle]): ?>
             <form method="post" action="index.php?page=commande-update-statut">

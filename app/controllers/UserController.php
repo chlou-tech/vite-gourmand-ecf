@@ -13,7 +13,7 @@ class UserController
 
     public function index()
     {
-        requireMinRole(3);
+        requireMinRole(Role::ADMIN);
 
         $users = $this->userModel->getAll();
         require __DIR__ . '/../views/users/index.php';
@@ -22,7 +22,7 @@ class UserController
     // Changement de rôle (admin uniquement, requête POST)
     public function updateRole()
     {
-        requireMinRole(3);
+        requireMinRole(Role::ADMIN);
         requirePost();
 
         $id = (int) ($_POST['id'] ?? 0);
@@ -34,7 +34,7 @@ class UserController
             exit;
         }
 
-        if ($id > 0 && in_array($role, [1, 2, 3], true)) {
+        if ($id > 0 && isset(Role::all()[$role])) {
             $this->userModel->updateRole($id, $role);
         }
 
@@ -45,7 +45,7 @@ class UserController
     // Création utilisateur (admin uniquement)
     public function create()
     {
-        requireMinRole(3); // admin uniquement
+        requireMinRole(Role::ADMIN); // admin uniquement
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -56,7 +56,9 @@ class UserController
                 'prenom' => $_POST['prenom'],
                 'email' => $_POST['email'],
                 'mot_de_passe' => $passwordHash,
-                'id_role' => $_POST['id_role']
+                'id_role' => isset(Role::all()[(int) ($_POST['id_role'] ?? 0)])
+                    ? (int) $_POST['id_role']
+                    : Role::CLIENT
             ]);
 
             header('Location: /?page=users');
@@ -69,7 +71,7 @@ class UserController
     // Suppression d'un compte (admin uniquement, requête POST)
     public function delete()
     {
-        requireMinRole(3); // admin uniquement
+        requireMinRole(Role::ADMIN); // admin uniquement
         requirePost();
 
         $id = (int) ($_POST['id'] ?? 0);
@@ -87,7 +89,7 @@ class UserController
 
         // Empêcher la suppression d'un administrateur
         foreach ($this->userModel->getAll() as $user) {
-            if ((int) $user['id_user'] === $id && (int) $user['id_role'] === 3) {
+            if ((int) $user['id_user'] === $id && (int) $user['id_role'] === Role::ADMIN) {
                 echo "Impossible de supprimer un administrateur.";
                 exit;
             }

@@ -66,7 +66,7 @@ class MenuController
     // Création (admin)
     public function create()
     {
-        requireMinRole(2); // admin + employé
+        requireMinRole(Role::EMPLOYE); // admin + employé
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->menuModel->create($_POST);

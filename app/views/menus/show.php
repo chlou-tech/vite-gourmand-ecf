@@ -51,7 +51,7 @@
 
         <?php if ($menu['stock'] > 0): ?>
 
-    <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] == 1): ?>
+    <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] == Role::CLIENT): ?>
 
         <!-- Utilisateur connecté -->
         <a class="btn"

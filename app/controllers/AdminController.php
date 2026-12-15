@@ -16,7 +16,7 @@ class AdminController
 
     public function stats()
     {
-        requireMinRole(3); // admin uniquement
+        requireMinRole(Role::ADMIN); // admin uniquement
 
         $totalUsers = count($this->userModel->getAll());
         $totalRevenue = $this->commandeModel->getTotalRevenue();

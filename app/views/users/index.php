@@ -21,17 +21,8 @@
                     </h3>
 
                     <?php
-                        $roleLabel = match($user['id_role']) {
-                            1 => "Utilisateur",
-                            2 => "Employé",
-                            3 => "Administrateur"
-                        };
-
-                        $roleClass = match($user['id_role']) {
-                            1 => "badge-user",
-                            2 => "badge-employee",
-                            3 => "badge-admin"
-                        };
+                        $roleLabel = Role::label((int) $user['id_role']);
+                        $roleClass = Role::badgeClass((int) $user['id_role']);
                     ?>
 
                     <span class="role-badge <?= $roleClass ?>">
@@ -47,7 +38,7 @@
 
                     <?php
                     // Un petit formulaire POST par action (un lien GET ne peut pas être protégé du CSRF)
-                    $roles = [1 => 'Utilisateur', 2 => 'Employé', 3 => 'Admin'];
+                    $roles = Role::all();
                     foreach ($roles as $roleId => $roleNom): ?>
                         <form method="post" action="index.php?page=user-update-role" class="inline-form">
                             <?= csrfField() ?>

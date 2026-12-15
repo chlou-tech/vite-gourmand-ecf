@@ -21,7 +21,7 @@
 <div class="dashboard-grid">
 <?php foreach ($commandesByStatut as $stat): ?>
     <div class="dashboard-card">
-        <h3><?= ucfirst(str_replace('_', ' ', $stat['statut'])) ?></h3>
+        <h3><?= Statut::label($stat['statut']) ?></h3>
         <p><?= $stat['total'] ?> commandes</p>
     </div>
 <?php endforeach; ?>

@@ -19,15 +19,15 @@
 
         <?php if (isset($_SESSION['user'])): ?>
 
-            <?php if ($_SESSION['user']['role'] == 1): ?>
+            <?php if ($_SESSION['user']['role'] == Role::CLIENT): ?>
                 <a href="index.php?page=mes-commandes">Mes commandes</a>
             <?php endif; ?>
 
-            <?php if ($_SESSION['user']['role'] >= 2): ?>
+            <?php if ($_SESSION['user']['role'] >= Role::EMPLOYE): ?>
                 <a href="index.php?page=employe">Espace employé</a>
             <?php endif; ?>
 
-            <?php if ($_SESSION['user']['role'] == 3): ?>
+            <?php if ($_SESSION['user']['role'] == Role::ADMIN): ?>
                 <a href="index.php?page=admin">Espace admin</a>
             <?php endif; ?>
 

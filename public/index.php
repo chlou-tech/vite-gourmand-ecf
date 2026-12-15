@@ -1,5 +1,12 @@
 <?php
-// Session : cookie inaccessible au JavaScript (HttpOnly), non envoyé depuis un autre site (SameSite),
+// =============================================================================
+// Point d'entrée unique de l'application : toutes les pages passent par ce fichier.
+//   1. démarre la session                3. vérifie le jeton CSRF des formulaires
+//   2. charge les classes à la demande   4. cherche la page demandée dans la table des routes
+// =============================================================================
+
+// --- 1. Session ---------------------------------------------------------------
+// Cookie inaccessible au JavaScript (HttpOnly), non envoyé depuis un autre site (SameSite),
 // et limité au HTTPS quand le site est servi en HTTPS (Railway transmet l'info via X-Forwarded-Proto).
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
@@ -14,208 +21,114 @@ session_set_cookie_params([
 ini_set('session.use_strict_mode', '1'); // refuse un identifiant de session inventé par un tiers
 session_start();
 
-require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../app/helpers/auth.php';
-require_once __DIR__ . '/../app/helpers/csrf.php';
+// --- 2. Chargement des classes ------------------------------------------------
+// Quand le code utilise une classe (ex. AuthController), PHP la cherche dans ces dossiers :
+// le fichier doit porter le nom de la classe (AuthController.php).
+spl_autoload_register(function (string $classe): void {
+    foreach (['controllers', 'models', 'helpers'] as $dossier) {
+        $fichier = __DIR__ . '/../app/' . $dossier . '/' . $classe . '.php';
 
+        if (is_file($fichier)) {
+            require_once $fichier;
+            return;
+        }
+    }
+});
+
+require_once __DIR__ . '/../config/database.php';        // crée la connexion $pdo
+require_once __DIR__ . '/../app/helpers/auth.php';       // isLoggedIn(), requireLogin(), requireMinRole()
+require_once __DIR__ . '/../app/helpers/csrf.php';       // csrfField(), verifyCsrf(), requirePost()
+
+// --- 3. Sécurité des formulaires ----------------------------------------------
 // Toute requête POST doit porter le jeton CSRF (vérification centralisée)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrf();
 }
-require_once __DIR__ . '/../app/controllers/AuthController.php';
-require_once __DIR__ . '/../app/controllers/MenuController.php';
-require_once __DIR__ . '/../app/controllers/PlatController.php';
-require_once __DIR__ . '/../app/controllers/CommandeController.php';
-require_once __DIR__ . '/../app/controllers/AvisController.php';
-require_once __DIR__ . '/../app/controllers/ContactController.php';
-require_once __DIR__ . '/../app/controllers/UserController.php';
-require_once __DIR__ . '/../app/controllers/AdminController.php';
-require_once __DIR__ . '/../app/models/Avis.php';
 
+// --- 4. Table des routes ------------------------------------------------------
+// Pour ajouter une page : ajouter une ligne ici.
+//   'page' (ce qu'on lit dans ?page=...)  =>  [Contrôleur, méthode, rôle minimum]
+// Rôle minimum : null = page publique, Role::CLIENT = connecté, Role::EMPLOYE, Role::ADMIN.
+$routes = [
+    // Accueil et connexion
+    'home'     => [HomeController::class, 'index',    null],
+    'login'    => [AuthController::class, 'login',    null],
+    'register' => [AuthController::class, 'register', null],
+    'logout'   => [AuthController::class, 'logout',   null],
 
-$authController = new AuthController($pdo);
-$menuController = new MenuController($pdo);
-$platController = new PlatController($pdo);
-$commandeController = new CommandeController($pdo);
-$avisController = new AvisController($pdo);
-$contactController = new ContactController();
-$userController = new UserController($pdo);
-$adminController = new AdminController($pdo);
+    // Menus et plats
+    'menus'       => [MenuController::class, 'index',  null],
+    'menu'        => [MenuController::class, 'show',   null],
+    'menu-create' => [MenuController::class, 'create', Role::EMPLOYE],
+    'plats'       => [PlatController::class, 'index',  null],
+    'plat-create' => [PlatController::class, 'create', Role::EMPLOYE],
 
+    // Commandes
+    'commande-create'        => [CommandeController::class, 'create',       Role::CLIENT],
+    'mes-commandes'          => [CommandeController::class, 'mesCommandes', Role::CLIENT],
+    'commande-annuler'       => [CommandeController::class, 'annuler',      Role::CLIENT],
+    'all-commandes'          => [CommandeController::class, 'all',          Role::EMPLOYE],
+    'commande-update-statut' => [CommandeController::class, 'updateStatut', Role::EMPLOYE],
 
+    // Avis
+    'avis-create'   => [AvisController::class, 'create',   Role::CLIENT],
+    'all-avis'      => [AvisController::class, 'all',      Role::EMPLOYE],
+    'avis-validate' => [AvisController::class, 'validate', Role::EMPLOYE],
 
+    // Gestion des utilisateurs et statistiques (administrateur)
+    'users'            => [UserController::class,  'index',      Role::ADMIN],
+    'user-create'      => [UserController::class,  'create',     Role::ADMIN],
+    'user-update-role' => [UserController::class,  'updateRole', Role::ADMIN],
+    'user-delete'      => [UserController::class,  'delete',     Role::ADMIN],
+    'stats'            => [AdminController::class, 'stats',      Role::ADMIN],
+
+    // Contact
+    'contact' => [ContactController::class, 'index', null],
+];
+
+// Pages qui affichent seulement une vue (aucun contrôleur) : 'page' => [fichier de vue, rôle minimum]
+$vues = [
+    'employe'          => ['employe/dashboard.php', Role::EMPLOYE],
+    'admin'            => ['admin/index.php',       Role::ADMIN],
+    'mentions-legales' => ['mentions-legales.php',  null],
+    'cgv'              => ['cgv.php',               null],
+];
+
+// --- 5. Routage ---------------------------------------------------------------
 $page = $_GET['page'] ?? 'home';
 
-// 🔁 Si déjà connecté et essaie d’aller sur login/register → home
-if (isset($_SESSION['user']) && in_array($page, ['login', 'register'])) {
+if (!is_string($page)) { // ?page[]=x : valeur invalide
+    $page = 'home';
+}
+
+// Déjà connecté : inutile d'aller sur login ou register
+if (isset($_SESSION['user']) && in_array($page, ['login', 'register'], true)) {
     header('Location: /?page=home');
     exit;
 }
 
-// 🚪 Routes publiques
-if ($page === 'login') {
-    $authController->login();
+if (isset($routes[$page])) {
+    [$classe, $methode, $roleMin] = $routes[$page];
+
+    if ($roleMin !== null) {
+        requireMinRole($roleMin);
+    }
+
+    (new $classe($pdo))->$methode();
     exit;
 }
 
-if ($page === 'register') {
-    $authController->register();
+if (isset($vues[$page])) {
+    [$fichier, $roleMin] = $vues[$page];
+
+    if ($roleMin !== null) {
+        requireMinRole($roleMin);
+    }
+
+    require __DIR__ . '/../app/views/' . $fichier;
     exit;
 }
 
-if ($page === 'logout') {
-    $authController->logout();
-    exit;
-}
-
-// 🏠 Accueil connecté
-if ($page === 'home') {
-    require_once __DIR__ . '/../app/controllers/AvisController.php';
-    $avisController = new AvisController($pdo);
-
-    $avisValides = $avisController->getValidated();
-
-    require __DIR__ . '/../app/views/home.php';
-    exit;
-}
-
-// 🧑‍💼 Page employé 
-if ($page === 'employe') {
-    requireMinRole(2);
-
-    require __DIR__ . '/../app/views/employe/dashboard.php';
-    exit;
-}
-
-
-// 👑 Page administrateur
-if ($page === 'admin') {
-    requireMinRole(3);
-    require __DIR__ . '/../app/views/admin/index.php';
-    exit;
-}
-
-
-// UTILISATEURS (admin uniquement)
-if ($page === 'users') {
-    requireMinRole(3);
-    $userController->index();
-    exit;
-}
-if ($page === 'user-update-role') {
-    $userController->updateRole();
-    exit;
-}
-
-// USERS
-if ($page === 'users') {
-    $userController->index();
-    exit;
-}
-
-if ($page === 'user-create') {
-    $userController->create();
-    exit;
-}
-
-if ($page === 'user-delete') {
-    $userController->delete();
-    exit;
-}
-
-
-// 🍽️ MENUS 
-if ($page === 'menus') {
-    $menuController->index();
-    exit;
-}
-
-if ($page === 'menu') {
-    $menuController->show();
-    exit;
-}
-
-if ($page === 'menu-create') {
-    $menuController->create();
-    exit;
-}
-
-// PLATS 
-if ($page === 'plats') {
-    $platController->index();
-    exit;
-}
-
-if ($page === 'plat-create') {
-    $platController->create();
-    exit;
-}
-
-// COMMANDES
-if ($page === 'commande-create') {
-    $commandeController->create();
-    exit;
-}
-
-if ($page === 'mes-commandes') {
-    $commandeController->mesCommandes();
-    exit;
-}
-
-if ($page === 'all-commandes') {
-    $commandeController->all();
-    exit;
-}
-
-// Statut de commande
-if ($page === 'commande-update-statut') {
-    $commandeController->updateStatut();
-    exit;
-}
-if ($page === 'commande-annuler') {
-    $commandeController->annuler();
-    exit;
-}
-
-// AVIS
-if ($page === 'avis-create') {
-    $avisController->create();
-    exit;
-}
-
-if ($page === 'all-avis') {
-    $avisController->all();
-    exit;
-}
-
-if ($page === 'avis-validate') {
-    $avisController->validate();
-    exit;
-}
-
-// Mentions légales et CGV
-if ($page === 'mentions-legales') {
-    require __DIR__ . '/../app/views/mentions-legales.php';
-    exit;
-}
-
-if ($page === 'cgv') {
-    require __DIR__ . '/../app/views/cgv.php';
-    exit;
-}
-
-// Contact
-if ($page === 'contact') {
-    $contactController->index();
-    exit;
-}
-
-// Statistiques
-if ($page === 'stats') {
-    $adminController->stats();
-    exit;
-}
-
-// 🧭 Par défaut
+// Page inconnue : retour à la connexion
 header('Location: /?page=login');
 exit;

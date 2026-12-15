@@ -30,18 +30,18 @@
                     <p>
                         <strong>Statut :</strong>
                         <span class="status <?= $commande['statut']; ?>">
-                            <?= ucfirst(str_replace('_', ' ', $commande['statut'])) ?>
+                            <?= Statut::label($commande['statut']) ?>
                         </span>
                     </p>
 
-                    <?php if ($commande['statut'] === 'livree'): ?>
+                    <?php if ($commande['statut'] === Statut::LIVREE): ?>
                         <a class="btn"
                            href="index.php?page=avis-create&id=<?= $commande['id_commande'] ?>">
                             Laisser un avis
                         </a>
                     <?php endif; ?>
 
-                    <?php if ($commande['statut'] === 'en_attente'): ?>
+                    <?php if ($commande['statut'] === Statut::EN_ATTENTE): ?>
                         <form method="post" action="index.php?page=commande-annuler" class="inline-form"
                               onsubmit="return confirm('Annuler cette commande ?');">
                             <?= csrfField() ?>

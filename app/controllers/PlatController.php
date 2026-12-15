@@ -33,7 +33,7 @@ class PlatController
     // Création d’un plat
     public function create()
     {
-        requireMinRole(2); // employé + admin
+        requireMinRole(Role::EMPLOYE); // employé + admin
 
         $menus = $this->menuModel->getAll();
         $allergenes = $this->allergeneModel->getAll();

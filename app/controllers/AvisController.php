@@ -32,7 +32,7 @@ class AvisController
             exit;
         }
 
-        if ($commande['statut'] !== 'livree') {
+        if ($commande['statut'] !== Statut::LIVREE) {
             echo "Vous ne pouvez laisser un avis que sur une commande livrée.";
             exit;
         }
@@ -77,7 +77,7 @@ class AvisController
 
     public function all()
     {
-        requireMinRole(2);
+        requireMinRole(Role::EMPLOYE);
 
         $avis = $this->avisModel->getAll();
         require __DIR__ . '/../views/avis/index.php';
@@ -85,7 +85,7 @@ class AvisController
 
     public function validate()
     {
-        requireMinRole(2);
+        requireMinRole(Role::EMPLOYE);
         requirePost();
 
         $id = (int) ($_POST['id'] ?? 0);
@@ -97,10 +97,5 @@ class AvisController
 
         header('Location: /?page=all-avis');
         exit;
-    }
-
-    public function getValidated()
-    {
-        return $this->avisModel->getValidated();
     }
 }
