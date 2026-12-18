@@ -5,9 +5,9 @@ services:
     ports:
       - "8000:80"
     volumes:
-      - ./public:/var/www/html
-      - ./app:/var/www/app
-      - ./config:/var/www/config
+      # Le dossier du projet est partagé avec le conteneur : une modification
+      # du code est visible tout de suite, sans reconstruire l'image.
+      - .:/app
     environment:
       DB_HOST: db
       DB_NAME: vite_gourmand
@@ -27,7 +27,10 @@ services:
       - "3307:3306"
     volumes:
       - db_data:/var/lib/mysql
+      # Ces scripts sont exécutés automatiquement à la première création de la base
+      # (dans l'ordre alphabétique) : plus d'import manuel à faire.
+      - ./sql/create_tables.sql:/docker-entrypoint-initdb.d/01-create_tables.sql:ro
+      - ./sql/insert_data.sql:/docker-entrypoint-initdb.d/02-insert_data.sql:ro
 
 volumes:
   db_data:
-  

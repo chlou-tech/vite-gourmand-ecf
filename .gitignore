@@ -1,3 +1,12 @@
+# Identifiants locaux : ne jamais publier
 .env
+
+# Dépendances
 /vendor
 /node_modules
+
+# Fichiers d'éditeur et de système
+.vscode/
+.idea/
+.DS_Store
+*.log

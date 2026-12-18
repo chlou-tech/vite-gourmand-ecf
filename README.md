@@ -1,218 +1,177 @@
 # 🍽️ Vite & Gourmand – Application de gestion traiteur
-## 🚀 Application en ligne
 
-👉 https://vite-gourmand-ecf-production-d709.up.railway.app/ 
+👉 **Application en ligne : https://vite-gourmand-ecf-production-d709.up.railway.app/**
 
----
+## Présentation
 
-## 📖 Présentation du projet
+**Vite & Gourmand** est une application web en **PHP (architecture MVC)** qui permet de gérer une entreprise de traiteur : présentation des menus et des plats, prise de commandes, avis clients et administration.
 
-**Vite & Gourmand** est une application web développée en **PHP (architecture MVC)** permettant la gestion complète d’une entreprise traiteur.
+Projet réalisé dans le cadre d'un **ECF** (Évaluation en Cours de Formation).
 
-Le projet a été réalisé dans le cadre d’un **ECF (Évaluation en Cours de Formation)**.
+L'application distingue trois rôles : 👤 **Client**, 👨‍🍳 **Employé** et 👑 **Administrateur**.
 
-L’application distingue trois rôles :
+## Comptes de démonstration
 
-- 👤 Client
-- 👨‍🍳 Employé
-- 👑 Administrateur
+Ces comptes sont créés par le script `sql/insert_data.sql`.
 
----
+| Rôle          | Email             | Mot de passe |
+| ------------- | ----------------- | ------------ |
+| 👑 Admin      | admin@test.fr     | test123      |
+| 👨‍🍳 Employé   | employe@test.fr   | employe123   |
+| 👤 Client     | user@test.fr      | user123      |
 
-## 🔐 Comptes de test
+> Ce sont des comptes de test : ils ne doivent pas exister sur un site réellement ouvert au public.
 
-| Rôle          | Email                                     | Mot de passe |
-| ------------- | ----------------------------------------- | ------------ |
-| 👑 Admin      | [admin@test.fr](mailto:admin@test.fr)     | test123     |
-| 👨‍🍳 Employé | [employe@test.fr](mailto:employe@test.fr) | employe123   |
-| 👤 Client     | [user@test.fr](mailto:user@test.fr)       | user123      |
+## Fonctionnalités
 
----
+| Rôle | Ce qu'il peut faire |
+| ---- | ------------------- |
+| 👀 **Visiteur** | Consulter les menus, les plats et les avis validés · écrire via le formulaire de contact · s'inscrire et se connecter |
+| 👤 **Client** | Tout ce que peut faire un visiteur, plus : passer une commande · consulter et annuler ses commandes en attente · déposer un avis sur une commande livrée |
+| 👨‍🍳 **Employé** | Gérer les commandes (changer leur statut) · valider ou refuser les avis · créer des menus et des plats |
+| 👑 **Administrateur** | Tout ce que fait un employé, plus : gérer les utilisateurs (créer, changer le rôle, supprimer) · consulter les statistiques (nombre d'utilisateurs, chiffre d'affaires, commandes par statut) |
 
-## ⚙️ Fonctionnalités principales
-### 👀 Visiteur
-
-- Consultation des menus
-- Consultation des plats
-- Consultation des avis validés
-- Page de contact
-- Inscription / Connexion
-
-### 👤 Client
-
-- Création de commandes
-- Consultation et annulation de ses commandes
-- Dépôt d’avis
-- Gestion de son compte
-
-### 👨‍🍳 Employé
-
-- Gestion des commandes (mise à jour des statuts)
-- Validation / refus des avis
-- Création de menus
-- Création de plats
-
-### 👑 Administrateur
-
-- Gestion complète des utilisateurs
-- Gestion des commandes
-- Gestion des avis
-- Création menus & plats
-- Consultation des statistiques :
-  - Nombre d’utilisateurs
-  - Chiffre d’affaires
-  - Commandes par statut
-
----
-
-## 🛠️ Stack technique
+## Stack technique
 
 - **Front-end** : HTML5, CSS3
-- **Back-end** : PHP (architecture MVC)
-- **Base de données** : MySQL (via PDO)
+- **Back-end** : PHP 8.2, architecture MVC
+- **Base de données** : MySQL, accès via PDO
 - **Conteneurisation** : Docker
 - **Déploiement** : Railway
-- **Gestion de version** : Git / GitHub
+- **Versionnement** : Git / GitHub
 
----
+## Comment l'application fonctionne
 
-## 📂 Structure du projet
+Toutes les pages passent par **un seul fichier** : `public/index.php`. Il lit le paramètre `?page=...` de l'adresse, vérifie que la personne a le droit d'y accéder, puis confie le travail à un contrôleur.
 
-`app/`        → Controllers, Models, Views
+```mermaid
+flowchart LR
+    N["Navigateur<br/>?page=menus"] --> R["public/index.php<br/>(routeur)"]
+    R -->|"vérifie le rôle"| C["Contrôleur<br/>app/controllers"]
+    C -->|"demande les données"| M["Modèle<br/>app/models"]
+    M -->|"requêtes SQL (PDO)"| DB[("MySQL")]
+    C -->|"choisit l'affichage"| V["Vue<br/>app/views"]
+    V -->|"page HTML"| N
+```
 
-`config/`     → Configuration base de données
+Chaque couche a un rôle précis :
 
-`public/`     → Point d’entrée (index.php)
+- le **contrôleur** reçoit la demande, vérifie les données, appelle les modèles et choisit la vue ;
+- le **modèle** est le seul endroit qui contient du SQL ;
+- la **vue** ne fait qu'afficher du HTML (et échappe toujours les données affichées).
 
-`sql/`        → Scripts SQL complémentaires
+## Structure du projet
 
-`database.sql` → Script complet de création de la base
+```
+app/
+├── controllers/   Un contrôleur par thème (AuthController, CommandeController, MenuController...)
+├── models/        Accès à la base de données (User, Commande, Menu, Plat, Avis...)
+├── views/         Pages HTML, rangées par thème (layout/ contient l'en-tête et le pied de page)
+└── helpers/       Outils partagés : auth.php (droits d'accès), csrf.php (sécurité des formulaires),
+                   Role.php et Statut.php (rôles et statuts nommés)
+config/            Connexion à la base de données (database.php)
+public/            Seul dossier accessible depuis le navigateur : index.php, css/, images/
+sql/               create_tables.sql (structure) et insert_data.sql (données de démonstration)
+docs/              Documentation technique, manuel d'utilisation, charte graphique, guide développeur
+```
 
-`.env.example` → Exemple de configuration
+👉 Pour modifier ou enrichir le code (ajouter une page, un rôle, un statut...), voir le **[guide développeur](docs/GUIDE-DEVELOPPEUR.md)**.
 
----
+## Installation en local
 
-## 💻 Installation en local
+### 1. Récupérer le projet
 
-### 1️⃣ Cloner le projet
-
-git clone https://github.com/chlou-tech/vite-gourmand-ecf.git
-
-### 2️⃣ Configuration
-
-Copier le fichier :
-`.env.example`
-
-Le renommer en :
-`.env`
-
-Modifier les informations :
 ```bash
+git clone https://github.com/chlou-tech/vite-gourmand-ecf.git
+cd vite-gourmand-ecf
+```
+
+### 2. Configurer la connexion à la base
+
+Copier `.env.example` en `.env`, puis adapter les valeurs :
+
+```
 DB_HOST=localhost
 DB_NAME=vite_gourmand
 DB_USER=root
 DB_PASS=
 ```
 
-### 3️⃣ Création de la base
+Le fichier `.env` n'est jamais envoyé sur GitHub.
 
-Créer une base :
-`vite_gourmand`
+### 3. Créer la base
 
-Importer :
-`database.sql`
-via phpMyAdmin.
+Créer une base `vite_gourmand` (interclassement `utf8mb4_general_ci`), puis importer **dans cet ordre** (avec phpMyAdmin par exemple) :
 
-### 4️⃣ Lancer l’application
+1. `sql/create_tables.sql` : la structure ;
+2. `sql/insert_data.sql` : les données de démonstration.
 
-Placer le projet dans :
-`htdocs/`
+### 4. Lancer le site
 
-Puis accéder à :
+Avec le serveur intégré de PHP (le plus simple) :
 
-http://localhost/Vite&Gourmand/public/index.php?page=home
+```bash
+php -S localhost:8000 -t public
+```
 
----
+puis ouvrir http://localhost:8000. Avec XAMPP, placer le projet dans `htdocs/` et ouvrir `http://localhost/<nom-du-dossier>/public/index.php?page=home`.
 
 ## Lancement avec Docker
 
-L’application peut être lancée via Docker afin de garantir un environnement de développement identique sur toutes les machines.
+Prérequis : Docker et Docker Compose.
 
-### 📦 Prérequis
-- Docker
-- Docker Compose
-
-**Lancer les containers :**
-  `docker compose up -d`
-
-→ L’application sera accessible sur :
-http://localhost:8000
-
-### 🗄️ Importer la base de données
-
-**⚠️ Important** : l’import doit être réalisé depuis le container pour éviter les problèmes d’encodage.
-
-`docker cp database.sql vite_gourmand_db:/database.sql`
-
-Puis :
-
-`docker exec -it vite_gourmand_db mysql -uroot -proot vite_gourmand -e "source /database.sql"`
-
-🛑 Arrêter les containers :
-`docker compose down`
-
-♻️ Réinitialiser complètement la base :
 ```bash
-docker compose down -v
 docker compose up -d
 ```
----
 
-## 🚀 Déploiement (Railway)
+Le site est disponible sur http://localhost:8000. À la première création, la base est **remplie automatiquement** avec les deux scripts du dossier `sql/`.
 
-L’application est déployée via Railway avec :
+```bash
+docker compose down        # arrêter les conteneurs
+docker compose down -v     # tout réinitialiser, y compris la base (elle sera recréée au prochain lancement)
+```
 
-- Service Web (Docker)
-- Base de données MySQL
-- Variables d’environnement sécurisées
+> Le serveur intégré de PHP utilisé dans le conteneur convient au développement et à la démonstration ; pour un site à fort trafic, on utiliserait Apache ou Nginx avec PHP-FPM.
 
-### Étapes :
-1. Connexion du repo GitHub à Railway
-2. Ajout d’un service MySQL
-3. Configuration des variables :
-  - DB_HOST
-  - DB_NAME
-  - DB_USER
-  - DB_PASS
-4. Déploiement automatique via Docker
-5. Import initial de la base via script temporaire
+## Déploiement (Railway)
 
----
+L'application est déployée sur Railway avec un service web (construit depuis le `Dockerfile`) et un service MySQL.
 
-## 🔐 Sécurité mise en place
+1. Connecter le dépôt GitHub à Railway.
+2. Ajouter un service MySQL.
+3. Dans les variables du **service web**, définir :
 
-- Utilisation de PDO avec requêtes préparées
-- Protection contre les injections SQL
-- Gestion des rôles
-- contrôle d’accès
-- Architecture MVC
-- Protection des pages sensibles
+   | Variable | Valeur |
+   | -------- | ------ |
+   | `DB_HOST` | `mysql.railway.internal` |
+   | `DB_NAME` | `railway` |
+   | `DB_USER` | `root` |
+   | `DB_PASS` | le mot de passe du service MySQL |
 
----
+4. Lancer le déploiement.
+5. À la première installation, importer `sql/create_tables.sql` puis `sql/insert_data.sql` dans le service MySQL (avec un client MySQL ou l'onglet « Data » de Railway).
 
-## 🌿 Gestion Git
+> Les identifiants ne sont **jamais** écrits dans le code ni dans ce fichier : ils viennent des variables d'environnement.
 
-- Branche principale : `main`
-- Branche de développement : branches dédiées
-- Historique clair des commits
+## Sécurité
 
----
+- Requêtes SQL **préparées** (PDO) : protection contre les injections SQL.
+- Mots de passe **hachés** (`password_hash`) et règle de robustesse à l'inscription (10 caractères minimum, majuscule, minuscule, chiffre, caractère spécial).
+- **Jeton CSRF** dans tous les formulaires, vérifié à chaque envoi.
+- Actions sensibles (changer un rôle, supprimer, annuler, valider...) acceptées **uniquement en POST**.
+- Sessions : cookie `HttpOnly` et `SameSite`, nouvel identifiant à la connexion.
+- Données affichées **échappées** (`htmlspecialchars`) contre les failles XSS.
+- **Contrôle des droits** à deux niveaux : dans la table des routes et dans les contrôleurs.
+- Formulaire de contact protégé contre l'injection d'en-têtes d'e-mail.
+- Identifiants de base de données dans des variables d'environnement.
 
-## 📊 Livrables associés
+## Limites connues et pistes d'amélioration
 
-- Application fonctionnelle
-- Base de données complète
-- README d’installation
-- Déploiement en ligne
-- Code structuré MVC
+- L'envoi d'e-mails utilise la fonction `mail()` de PHP, qui ne fonctionne pas sans serveur mail. Un service SMTP (avec PHPMailer par exemple) serait nécessaire en production.
+- Pas de tests automatisés ni d'intégration continue pour l'instant.
+- `config/mail.php`, `config/mongo.php` et `data/avis.json` ne sont pas utilisés actuellement.
 
+## Gestion Git
+
+- Branche principale : `main`.
+- Historique de commits : un commit par modification, avec un message qui décrit ce qui change.

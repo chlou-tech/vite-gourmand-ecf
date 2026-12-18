@@ -1,3 +1,13 @@
+-- =============================================================
+-- Vite & Gourmand : structure de la base de données
+-- À importer en premier, puis sql/insert_data.sql
+-- =============================================================
+
+SET NAMES utf8mb4;
+-- Certaines tables en référencent d'autres créées plus bas (ex. avis -> commande) :
+-- on suspend la vérification des clés étrangères pendant la création.
+SET FOREIGN_KEY_CHECKS = 0;
+
 CREATE TABLE `allergene` (
   `id_allergene` int NOT NULL AUTO_INCREMENT,
   `nom` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
@@ -126,3 +136,4 @@ CREATE TABLE `utilisateur` (
   CONSTRAINT `utilisateur_ibfk_1` FOREIGN KEY (`id_role`) REFERENCES `role` (`id_role`)
 ) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+SET FOREIGN_KEY_CHECKS = 1;
